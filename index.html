@@ -1,616 +1,353 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Spatialgineers | SGX 360 VisGen</title>
-    
-    <!-- Tailwind CSS for UI Styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- SGX Brand Config -->
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        sgxblue: '#32527B',
-                        sgxyellow: '#FDCC0D',
-                        sgxcopper: '#B87333',
-                        sgxdark: '#111111',
-                    },
-                    fontFamily: {
-                        mono: ['"Space Mono"', 'monospace'],
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>SGX 360 VisGen · Spatialgineers</title>
+<meta name="description" content="Visor inmersivo de Spatialgineers: video 360, 3D y plano en el teléfono, la computadora y Meta Quest.">
+<link rel="icon" href="sgx-icon-y.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Chakra+Petch:wght@400;600&family=Exo+2:wght@400;600&family=Share+Tech+Mono&display=swap">
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
+<style>
+/* SGX Design System v2026.10: HUD oscuro, radio 0, corte de 45°, amarillo solo para acción, cian para telemetría. */
+:root{
+  --SGX_Blue:#32527b;--SGX_Yellow:#fdcc0d;--SGX_Orange:#b87000;--SGX_Cyan:#00ddff;--SGX_Neon_Orange:#ffbb00;--SGX_Grey:#888888;
+  --SGX_Dark_Grey:#333333;--SGX_Metal_Dark:#1a1a1a;--SGX_Black_Base:#050505;
+  --panel:rgba(26,26,26,.72);--panel-line:rgba(50,82,123,.5);--ink:#fff;--muted:var(--SGX_Grey);
+  --f-display:"Orbitron",ui-monospace,monospace;--f-hud:"Chakra Petch",ui-monospace,monospace;--f-body:"Exo 2",system-ui,sans-serif;--f-mono:"Share Tech Mono",ui-monospace,monospace;
+  --cut:15px;--cut-sm:10px;color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--SGX_Black_Base);color:var(--ink);font:400 1rem/1.5 var(--f-body);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--SGX_Cyan);outline-offset:2px}
+a-scene{position:fixed;inset:0}
+.a-enter-vr{display:none!important}
 
-    <!-- A-Frame (WebXR Framework) -->
-    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
-    
-    <!-- FontAwesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+.cut{--e:var(--panel-line);--f:var(--panel);--c:var(--cut);border:1px solid var(--e);
+  background:linear-gradient(135deg,transparent calc(50% - .5px),var(--e) calc(50% - .5px),var(--e) calc(50% + 1px),transparent calc(50% + 1px)) top left/var(--c) var(--c) no-repeat border-box,
+    linear-gradient(135deg,transparent calc(50% - 1px),var(--e) calc(50% - 1px),var(--e) calc(50% + .5px),transparent calc(50% + .5px)) bottom right/var(--c) var(--c) no-repeat border-box,var(--f);
+  clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn{--e:var(--SGX_Yellow);--f:rgba(253,204,13,.06);--c:var(--cut-sm);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 16px;
+  color:var(--SGX_Yellow);font:600 .82rem/1 var(--f-hud);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;transition:color .3s ease;text-decoration:none}
+.btn:hover,.btn[aria-pressed="true"],.btn--primary{--f:var(--SGX_Yellow);color:var(--SGX_Black_Base)}
+.btn--ghost{--e:#4a4a4a;--f:rgba(5,5,5,.5);color:var(--ink)}
+.btn--ghost:hover{--e:var(--SGX_Yellow)}
+.btn--icon{padding:0;width:44px}
+.btn svg{width:20px;height:20px;flex:none}
+.glow{display:inline-flex;transition:filter .3s ease}.glow:hover{filter:drop-shadow(0 0 15px rgba(253,204,13,.5))}
+.tag{font:600 .7rem/1 var(--f-hud);letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.4)}
+.ro{font:400 .85rem/1 var(--f-mono);color:var(--SGX_Cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--SGX_Cyan);box-shadow:0 0 6px var(--SGX_Cyan)}
+.led--alert{background:var(--SGX_Neon_Orange);box-shadow:0 0 6px var(--SGX_Neon_Orange)}
 
-    <style>
-        #ui-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 999;
-            pointer-events: none;
-        }
-        
-        .pointer-events-auto { pointer-events: auto; }
-        /* Posicionar botón VR arriba de nuestra UI base */
-        .a-enter-vr { bottom: 120px !important; right: 20px !important; }
-        
-        .glass {
-            background: rgba(17, 17, 17, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(253, 204, 13, 0.2);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-        }
-        
-        .hidden-ui { display: none !important; }
-        
-        /* Select styling reset */
-        select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
-        
-        /* Custom Scrollbar for code block */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #111; }
-        ::-webkit-scrollbar-thumb { background: #32527B; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #FDCC0D; }
-    </style>
-</head>
-<body class="bg-black text-white font-sans overflow-hidden m-0 p-0">
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;z-index:10;transition:opacity .3s ease}
+#hud>*{pointer-events:auto}
+body.idle #hud{opacity:0}
+.top{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 12px max(14px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(5,5,5,.85),rgba(5,5,5,0))}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:inherit}
+.brand img{width:34px;height:34px;flex:none}
+.brand b{display:block;font:900 .9rem/1.1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand small{display:block;margin-top:3px}
+.top .sp{flex:1}
+.status{display:flex;align-items:center;gap:8px;font:600 .75rem/1 var(--f-hud);letter-spacing:.08em;text-transform:uppercase}
 
-    <!-- WebXR 3D Scene (Main Portal Viewer) -->
-    <a-scene id="main-scene" loading-screen="dotsColor: #FDCC0D; backgroundColor: #111111" 
-             renderer="antialias: true; colorManagement: true;"
-             vr-mode-ui="enabled: true">
-        
-        <!-- Asset Management -->
-        <a-assets id="dynamic-assets">
-            <video id="media-asset-video" 
-                   crossorigin="anonymous" 
-                   playsinline 
-                   webkit-playsinline 
-                   loop 
-                   muted
-                   preload="auto"
-                   src="https://bitmovin-a.akamaihd.net/content/playhouse-vr/progressive.mp4">
-            </video>
-            <img id="media-asset-image" crossorigin="anonymous" src="">
-        </a-assets>
+.bottom{display:grid;gap:10px;padding:12px max(14px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(5,5,5,0),rgba(5,5,5,.85) 40%)}
+.ctrl{display:flex;align-items:center;gap:10px;padding:10px;width:min(980px,100%);margin:0 auto}
+.seek{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:60px;height:28px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:#4a4a4a}
+input[type=range]::-moz-range-track{height:2px;background:#4a4a4a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:22px;margin-top:-10px;background:var(--SGX_Yellow);border:0}
+input[type=range]::-moz-range-thumb{width:12px;height:22px;background:var(--SGX_Yellow);border:0;border-radius:0}
+.title-row{display:flex;align-items:center;gap:10px;width:min(980px,100%);margin:0 auto;min-width:0}
+.title-row b{font:600 .95rem/1.2 var(--f-hud);letter-spacing:.04em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmt{flex:none;padding:3px 7px;border:1px solid var(--panel-line);font:600 .7rem/1 var(--f-hud);letter-spacing:.08em;text-transform:uppercase}
 
-        <!-- Contenedor Dinámico para inyectar 360 o Plano 2D -->
-        <a-entity id="media-container">
-            <a-videosphere src="#media-asset-video" rotation="0 -90 0"></a-videosphere>
-        </a-entity>
+/* manual (equipo) */
+.manual{display:flex;gap:8px;flex-wrap:wrap;width:min(980px,100%);margin:0 auto;padding:10px}
+.manual select,.manual input{height:44px;border:1px solid var(--SGX_Dark_Grey);background:#111;padding:0 10px;border-radius:0;min-width:0}
+.manual input{flex:1 1 260px;font-family:var(--f-mono);font-size:.85rem}
+.manual select{font:600 .8rem var(--f-hud);letter-spacing:.04em;text-transform:uppercase}
 
-        <!-- Cámara Base y Rotación (Desactivado si es 2D Plane) -->
-        <a-entity id="camera-rig" animation="property: rotation; to: 0 -360 0; loop: true; dur: 120000; easing: linear;">
-            <a-entity camera look-controls="reverseMouseDrag: true" position="0 1.6 0"></a-entity>
-        </a-entity>
-    </a-scene>
+/* playlist */
+#list{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));bottom:160px;width:min(360px,calc(100% - 24px));z-index:20;display:flex;flex-direction:column;gap:10px;padding:16px;overflow:auto}
+#list h2{margin:0;font:700 .8rem/1 var(--f-hud);letter-spacing:.08em;text-transform:uppercase}
+.item{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;padding:6px;border:1px solid var(--SGX_Dark_Grey);background:#111;text-align:left;color:inherit;min-height:64px}
+.item[aria-current="true"]{border-color:var(--SGX_Yellow);background:rgba(253,204,13,.06)}
+.item img,.item .ph{width:96px;aspect-ratio:16/9;object-fit:cover;background:#000;display:block}
+.item b{display:block;font:600 .85rem/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-    <!-- HTML UI Overlay -->
-    <div id="ui-layer" class="flex flex-col justify-between transition-opacity duration-300">
-        
-        <!-- Header (Branding) -->
-        <header class="p-4 md:p-6 flex justify-between items-center pointer-events-auto w-full glass rounded-b-xl">
-            <div class="flex items-center gap-4">
-                <div class="w-10 h-10 rounded-full bg-sgxblue border border-sgxyellow flex items-center justify-center shadow-[0_0_15px_rgba(253,204,13,0.4)]">
-                    <i class="fa-solid fa-bolt text-sgxyellow"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl md:text-2xl font-mono font-bold tracking-widest text-white leading-tight">
-                        SGX 360 <span class="text-sgxyellow">VisGen</span>
-                    </h1>
-                    <p class="text-[10px] md:text-xs text-sgxcopper tracking-widest font-mono">powered by Spatialgineers</p>
-                </div>
-            </div>
-            <div class="hidden md:flex gap-3">
-                <span id="status-indicator" class="px-4 py-1.5 rounded-full border border-sgxyellow bg-sgxyellow/10 text-xs font-mono flex items-center gap-2 transition-colors duration-300">
-                    <div class="w-2 h-2 rounded-full bg-sgxyellow animate-pulse" id="status-dot"></div> <span id="status-text" class="text-sgxyellow">Sistema Online</span>
-                </span>
-            </div>
-        </header>
+/* portada */
+#gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;overflow:auto;
+  background-color:rgba(5,5,5,.88);background-image:linear-gradient(rgba(50,82,123,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(50,82,123,.18) 1px,transparent 1px);background-size:40px 40px}
+.gate{width:min(560px,100%);padding:30px 26px;display:grid;gap:16px}
+.gate .kicker{font:600 .75rem/1 var(--f-hud);letter-spacing:.14em;text-transform:uppercase;color:var(--SGX_Cyan)}
+.gate h1{margin:0;font:900 clamp(1.5rem,5vw,2.3rem)/1.1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;overflow-wrap:anywhere}
+.gate p{margin:0;color:#d0d0d0}
+.gate .note{padding:10px 12px;border-left:3px solid var(--SGX_Orange);background:rgba(255,255,255,.03);white-space:pre-wrap}
+.gate .err{color:var(--SGX_Neon_Orange)}
+.gate .hints{display:flex;gap:14px;flex-wrap:wrap}
+.vf{position:absolute;width:18px;height:18px;border:0 solid var(--SGX_Yellow)}
+.vf.a{left:10px;top:10px;border-left-width:2px;border-top-width:2px}.vf.b{right:10px;top:10px;border-right-width:2px;border-top-width:2px}
+.vf.c{left:10px;bottom:10px;border-left-width:2px;border-bottom-width:2px}.vf.d{right:10px;bottom:10px;border-right-width:2px;border-bottom-width:2px}
 
-        <!-- Bottom Controls -->
-        <footer class="p-4 md:p-6 pointer-events-auto flex flex-col md:flex-row gap-4 items-center justify-between w-full md:w-auto md:mx-auto md:mb-6 glass rounded-t-xl md:rounded-2xl">
-            
-            <!-- Playback Controls -->
-            <div id="playback-controls" class="flex gap-3 w-full md:w-auto justify-center transition-all duration-300">
-                <button id="btn-play" class="w-12 h-12 rounded-full bg-sgxyellow text-black hover:bg-white hover:scale-105 transition-all flex items-center justify-center text-xl shadow-[0_0_15px_rgba(253,204,13,0.3)]">
-                    <i class="fas fa-pause"></i>
-                </button>
-                <button id="btn-mute" class="w-12 h-12 rounded-full border border-sgxcopper text-sgxcopper hover:border-sgxyellow hover:text-sgxyellow transition-all flex items-center justify-center text-lg bg-black/60">
-                    <i class="fas fa-volume-mute"></i>
-                </button>
-            </div>
-
-            <!-- Custom URL Input & Generator Logic -->
-            <div class="flex flex-col md:flex-row w-full md:w-auto gap-3">
-                <div class="flex flex-col md:flex-row w-full md:w-[650px] bg-black/80 rounded-xl border border-sgxblue overflow-hidden focus-within:border-sgxyellow transition-colors shadow-inner">
-                    
-                    <!-- Media Type Selector (Video/Photo) -->
-                    <div class="relative bg-sgxblue/30 border-r border-sgxblue md:w-32">
-                        <select id="media-type" class="bg-transparent text-white text-xs md:text-sm font-bold font-mono pl-4 pr-8 py-3 w-full cursor-pointer focus:outline-none">
-                            <option value="video" class="text-black">VIDEO</option>
-                            <option value="image" class="text-black">PHOTO</option>
-                        </select>
-                        <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-sgxyellow">
-                            <i class="fas fa-chevron-down text-xs"></i>
-                        </div>
-                    </div>
-
-                    <!-- Projection Type Selector (360/Plane) -->
-                    <div class="relative bg-sgxcopper/20 border-r border-sgxblue md:w-36">
-                        <select id="projection-type" class="bg-transparent text-white text-xs md:text-sm font-bold font-mono pl-4 pr-8 py-3 w-full cursor-pointer focus:outline-none">
-                            <option value="360" class="text-black">360° SPHERE</option>
-                            <option value="plane" class="text-black">2D PLANE (VR)</option>
-                        </select>
-                        <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-sgxyellow">
-                            <i class="fas fa-chevron-down text-xs"></i>
-                        </div>
-                    </div>
-
-                    <input type="url" id="url-input" placeholder="URL HTTPS de tu contenido..." 
-                           class="bg-transparent text-sm font-mono text-white px-4 py-3 w-full focus:outline-none placeholder-gray-600">
-                    
-                    <button id="btn-load" class="bg-sgxblue text-white px-5 font-bold text-sm hover:bg-sgxblue/80 transition-colors flex items-center justify-center" title="Procesar Entorno">
-                        <i class="fas fa-bolt text-sgxyellow"></i>
-                    </button>
-                </div>
-                
-                <button id="btn-open-embed" class="w-full md:w-auto px-6 py-3 bg-white/5 border border-white/20 hover:bg-sgxyellow hover:text-black hover:border-sgxyellow font-bold font-mono text-sm rounded-xl transition-all flex items-center justify-center gap-2 group">
-                    <i class="fas fa-code text-sgxcopper group-hover:text-black transition-colors"></i> Build Export
-                </button>
-            </div>
-        </footer>
-    </div>
-
-    <!-- Onboarding Screen -->
-    <div id="onboarding" class="absolute inset-0 bg-black/90 z-[1000] flex flex-col items-center justify-center text-center p-6 backdrop-blur-xl transition-opacity duration-500">
-        <div class="max-w-xl w-full bg-[#0a0a0a] p-10 rounded-3xl border border-sgxblue/50 shadow-[0_0_50px_rgba(50,82,123,0.3)] relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-32 h-32 bg-sgxyellow/10 rounded-full blur-3xl -mr-10 -mt-10"></div>
-            <div class="absolute bottom-0 left-0 w-32 h-32 bg-sgxblue/20 rounded-full blur-3xl -ml-10 -mb-10"></div>
-            
-            <div class="text-sgxyellow text-5xl mb-6 relative z-10">
-                <i class="fa-solid fa-vr-cardboard"></i>
-            </div>
-            <h2 class="text-3xl font-mono font-bold mb-2 relative z-10 text-white">SGX 360 <span class="text-sgxyellow">VisGen</span></h2>
-            <p class="text-gray-400 mb-8 text-sm md:text-base relative z-10 font-mono">
-                Arquitectura de inmersión rápida. Visualiza contenido 360 o inyecta planos 2D en entornos inmersivos para Meta Quest, dispositivos móviles, computadoras y hasta embed en tu propio sitio web o portafolio en línea. 
-            </p>
-            <button id="btn-enter" class="w-full py-4 bg-sgxblue text-white font-bold font-mono text-lg rounded-xl hover:bg-sgxyellow hover:text-black hover:scale-[1.02] shadow-lg shadow-sgxblue/30 transition-all duration-300 relative z-10">
-                INICIALIZAR ARQUITECTURA
-            </button>
-        </div>
-    </div>
-
-    <!-- Embed HTML Modal -->
-    <div id="embed-modal" class="hidden absolute inset-0 bg-black/90 z-[1100] flex items-center justify-center p-4 backdrop-blur-md">
-        <div class="bg-[#0a0a0a] border border-sgxyellow/50 rounded-2xl p-6 md:p-8 w-full max-w-4xl shadow-[0_0_40px_rgba(253,204,13,0.15)] pointer-events-auto flex flex-col max-h-[90vh]">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="text-xl md:text-2xl font-bold font-mono text-white flex items-center gap-3">
-                    <i class="fas fa-terminal text-sgxcopper"></i> Standalone Export (VR Ready)
-                </h3>
-                <button id="btn-close-embed" class="text-gray-500 hover:text-sgxyellow transition-colors"><i class="fas fa-times text-2xl"></i></button>
-            </div>
-            
-            <div class="bg-sgxblue/10 border border-sgxblue/30 rounded-lg p-4 mb-6">
-                <p class="text-sm text-gray-300 font-mono leading-relaxed">
-                    <i class="fas fa-info-circle text-sgxyellow mr-2"></i>
-                    Este código crudo no contiene UI de Tailwind. Es puro A-Frame estructurado para ser leído directamente por el navegador de <span class="text-sgxyellow font-bold">Meta Quest</span>. Ideal para experiencias Standalone.
-                </p>
-            </div>
-            
-            <div class="relative flex-grow mb-6">
-                <div class="absolute top-0 right-0 bg-gray-800 text-xs text-gray-400 px-3 py-1 rounded-bl-lg rounded-tr-lg font-mono border-b border-l border-gray-700">HTML</div>
-                <textarea id="embed-code-text" readonly class="w-full h-full bg-[#111] text-green-400 font-mono text-xs md:text-sm p-5 pt-8 rounded-xl border border-gray-800 focus:outline-none focus:border-sgxblue transition-colors resize-none overflow-y-auto min-h-[250px]"></textarea>
-            </div>
-            
-            <div class="flex justify-end gap-3 mt-auto">
-                <button id="btn-copy-embed" class="px-8 py-4 bg-sgxyellow text-black font-bold font-mono rounded-xl hover:bg-white shadow-[0_0_15px_rgba(253,204,13,0.3)] transition-all flex items-center gap-2 w-full md:w-auto justify-center">
-                    <i class="fas fa-copy"></i> Copiar Código Base
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Application Logic -->
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Lógica Central
-            let currentUrl = "https://bitmovin-a.akamaihd.net/content/playhouse-vr/progressive.mp4";
-            let currentType = "video"; 
-            let currentProj = "360"; // 360 o plane
-            let isPlaying = false;
-            let isMuted = true;
-
-            // DOM Elements
-            const sceneEl = document.getElementById('main-scene');
-            const mediaContainer = document.getElementById('media-container');
-            const cameraRig = document.getElementById('camera-rig');
-            const videoAsset = document.getElementById('media-asset-video');
-            const imageAsset = document.getElementById('media-asset-image');
-            const uiLayer = document.getElementById('ui-layer');
-
-            // UI Elements
-            const onboarding = document.getElementById('onboarding');
-            const btnEnter = document.getElementById('btn-enter');
-            const btnPlay = document.getElementById('btn-play');
-            const btnMute = document.getElementById('btn-mute');
-            const btnLoad = document.getElementById('btn-load');
-            const urlInput = document.getElementById('url-input');
-            const mediaTypeSelect = document.getElementById('media-type');
-            const projTypeSelect = document.getElementById('projection-type');
-            const playbackControls = document.getElementById('playback-controls');
-            
-            // Modal Elements
-            const btnOpenEmbed = document.getElementById('btn-open-embed');
-            const btnCloseEmbed = document.getElementById('btn-close-embed');
-            const btnCopyEmbed = document.getElementById('btn-copy-embed');
-            const embedModal = document.getElementById('embed-modal');
-            const embedCodeText = document.getElementById('embed-code-text');
-
-            // Ocultar UI en Inmersión (Fricción Cero en Gafas)
-            sceneEl.addEventListener('enter-vr', () => {
-                uiLayer.style.display = 'none';
-            });
-            sceneEl.addEventListener('exit-vr', () => {
-                uiLayer.style.display = 'flex';
-                // Si es video, asegurar que siga reproduciendo al salir de VR
-                if(isPlaying && currentType === 'video') {
-                    videoAsset.play().catch(e => console.warn(e));
-                }
-            });
-
-            // Inicialización de Arquitectura
-            btnEnter.addEventListener('click', () => {
-                onboarding.style.opacity = '0';
-                setTimeout(() => { onboarding.style.display = 'none'; }, 500);
-                
-                if(currentType === 'video') {
-                    videoAsset.muted = isMuted; 
-                    videoAsset.play().then(() => {
-                        isPlaying = true;
-                        updatePlayButton();
-                    }).catch(err => {
-                        console.warn("Autoplay bloqueado:", err);
-                        isPlaying = false;
-                        updatePlayButton();
-                    });
-                }
-            });
-
-            // Control de Tipo de Medio (Esconde Play controls si es imagen)
-            mediaTypeSelect.addEventListener('change', (e) => {
-                if(e.target.value === 'image') {
-                    urlInput.placeholder = "Link JPG/PNG (HTTPS)...";
-                    playbackControls.classList.add('hidden-ui');
-                } else {
-                    urlInput.placeholder = "Link MP4 (HTTPS)...";
-                    playbackControls.classList.remove('hidden-ui');
-                }
-            });
-
-            // Inyección y Procesamiento de la Escena (El Build)
-            btnLoad.addEventListener('click', () => {
-                const newUrl = urlInput.value.trim();
-                const selectedType = mediaTypeSelect.value;
-                const selectedProj = projTypeSelect.value;
-                
-                if (newUrl) {
-                    btnLoad.innerHTML = '<i class="fas fa-spinner fa-spin text-sgxyellow"></i>';
-                    currentUrl = newUrl;
-                    currentType = selectedType;
-                    currentProj = selectedProj;
-
-                    // Si es 2D Plane, detenemos la rotación para que funcione como cine
-                    if(currentProj === 'plane') {
-                        cameraRig.removeAttribute('animation');
-                        cameraRig.setAttribute('rotation', '0 0 0');
-                    } else {
-                        cameraRig.setAttribute('animation', 'property: rotation; to: 0 -360 0; loop: true; dur: 120000; easing: linear;');
-                    }
-
-                    if (currentType === 'video') {
-                        videoAsset.pause();
-                        videoAsset.setAttribute('src', currentUrl);
-                        videoAsset.load();
-                        
-                        if(currentProj === '360') {
-                            mediaContainer.innerHTML = '<a-videosphere src="#media-asset-video" rotation="0 -90 0"></a-videosphere>';
-                        } else {
-                            // Cinema Mode: Plano 2D gigante frente al usuario
-                            mediaContainer.innerHTML = '<a-video src="#media-asset-video" width="16" height="9" position="0 2 -8"></a-video>';
-                        }
-
-                        videoAsset.muted = isMuted;
-                        videoAsset.play().then(() => {
-                            isPlaying = true;
-                            updatePlayButton();
-                            btnLoad.innerHTML = '<i class="fas fa-bolt text-sgxyellow"></i>';
-                        }).catch(() => {
-                            isPlaying = false;
-                            updatePlayButton();
-                            btnLoad.innerHTML = '<i class="fas fa-bolt text-sgxyellow"></i>';
-                        });
-
-                    } else if (currentType === 'image') {
-                        videoAsset.pause();
-                        imageAsset.setAttribute('src', currentUrl);
-                        
-                        if(currentProj === '360') {
-                            mediaContainer.innerHTML = '<a-sky src="#media-asset-image" rotation="0 -90 0"></a-sky>';
-                        } else {
-                            mediaContainer.innerHTML = '<a-image src="#media-asset-image" width="16" height="9" position="0 2 -8"></a-image>';
-                        }
-                        btnLoad.innerHTML = '<i class="fas fa-bolt text-sgxyellow"></i>';
-                    }
-                }
-            });
-
-            // Controles Lógicos
-            btnPlay.addEventListener('click', () => {
-                if(currentType !== 'video') return;
-                if (videoAsset.paused) {
-                    videoAsset.play();
-                    isPlaying = true;
-                } else {
-                    videoAsset.pause();
-                    isPlaying = false;
-                }
-                updatePlayButton();
-            });
-
-            function updatePlayButton() {
-                if (isPlaying) {
-                    btnPlay.innerHTML = '<i class="fas fa-pause"></i>';
-                    btnPlay.classList.replace('bg-sgxblue', 'bg-sgxyellow');
-                    btnPlay.classList.replace('text-white', 'text-black');
-                } else {
-                    btnPlay.innerHTML = '<i class="fas fa-play pl-1"></i>';
-                    btnPlay.classList.replace('bg-sgxyellow', 'bg-sgxblue');
-                    btnPlay.classList.replace('text-black', 'text-white');
-                }
-            }
-
-            btnMute.addEventListener('click', () => {
-                if(currentType !== 'video') return;
-                videoAsset.muted = !videoAsset.muted;
-                isMuted = videoAsset.muted;
-                if (isMuted) {
-                    btnMute.innerHTML = '<i class="fas fa-volume-mute"></i>';
-                    btnMute.classList.add('text-sgxcopper', 'border-sgxcopper');
-                    btnMute.classList.remove('text-white', 'border-white');
-                } else {
-                    btnMute.innerHTML = '<i class="fas fa-volume-up"></i>';
-                    btnMute.classList.remove('text-sgxcopper', 'border-sgxcopper');
-                    btnMute.classList.add('text-white', 'border-white');
-                }
-            });
-
-            // Motor de Exportación (Clean Export)
-            btnOpenEmbed.addEventListener('click', () => {
-                
-                let assetHTML = '';
-                let entityHTML = '';
-                let rigHTML = '';
-                let controlsUIHTML = '';
-
-                // Definir los Assets
-                if (currentType === 'video') {
-                    assetHTML = `
-            <video id="media-content" crossorigin="anonymous" playsinline webkit-playsinline loop muted autoplay preload="auto">
-                <source src="${currentUrl}" type="video/mp4">
-            </video>`;
-                } else {
-                    assetHTML = `<img id="media-content" crossorigin="anonymous" src="${currentUrl}">`;
-                }
-
-                // Definir la Arquitectura de Proyección
-                if (currentProj === '360') {
-                    entityHTML = currentType === 'video' ? 
-                        `<a-videosphere src="#media-content" rotation="0 -90 0"></a-videosphere>` : 
-                        `<a-sky src="#media-content" rotation="0 -90 0"></a-sky>`;
-                    
-                    rigHTML = `
-        <!-- Rotación Cinemática Suave -->
-        <a-entity id="rig" animation="property: rotation; to: 0 -360 0; loop: true; dur: 120000; easing: linear;">
-            <a-entity camera look-controls="reverseMouseDrag: true" position="0 1.6 0"></a-entity>
-        </a-entity>`;
-                } else {
-                    // MODO 2D (Cinema VR)
-                    entityHTML = currentType === 'video' ? 
-                        `<a-video src="#media-content" width="16" height="9" position="0 2 -8"></a-video>` : 
-                        `<a-image src="#media-content" width="16" height="9" position="0 2 -8"></a-image>`;
-                    
-                    rigHTML = `
-        <!-- Cámara Estática para Visualización de Pantalla -->
-        <a-entity id="rig">
-            <a-entity camera look-controls="reverseMouseDrag: true" position="0 1.6 0"></a-entity>
-        </a-entity>`;
-                }
-
-                // Definir los Controles Standalone (Solo si es Video)
-                if (currentType === 'video') {
-                    controlsUIHTML = `
-    <!-- Controles Flotantes SGX (Desaparecen en VR) -->
-    <div id="sgx-controls">
-        <button id="btn-play" class="ctrl-btn"><i class="fas fa-pause"></i></button>
-        <button id="btn-mute" class="ctrl-btn"><i class="fas fa-volume-mute"></i></button>
-    </div>`;
-                }
-
-                // Generación de Código Crudo
-                const standaloneHTML = `<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SGX Immersive Experience</title>
-    <!-- Core Engine: A-Frame -->
-    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"><\/script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        body, html { margin: 0; padding: 0; overflow: hidden; background-color: #050505; width: 100%; height: 100%; font-family: monospace; }
-        /* Posición global del botón VR por defecto en Quest */
-        .a-enter-vr { bottom: 20px !important; right: 20px !important; z-index: 10000; }
-        
-        /* SGX Standalone Controls UI */
-        #sgx-controls {
-            position: absolute;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 20px;
-            z-index: 9999;
-            background: rgba(17, 17, 17, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            padding: 12px 24px;
-            border-radius: 100px;
-            border: 1px solid rgba(253, 204, 13, 0.4);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            transition: opacity 0.3s;
-        }
-        .ctrl-btn {
-            background: transparent;
-            border: none;
-            color: white;
-            font-size: 20px;
-            cursor: pointer;
-            outline: none;
-            width: 45px;
-            height: 45px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s ease;
-        }
-        .ctrl-btn:hover {
-            background: rgba(253, 204, 13, 0.2);
-            color: #FDCC0D;
-        }
-        .ctrl-active {
-            color: #FDCC0D;
-        }
-    </style>
+/* insertar */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);width:min(720px,calc(100% - 24px))}
+dialog::backdrop{background:rgba(5,5,5,.75)}
+dialog .cut{--f:rgba(20,20,20,.97);padding:22px;display:grid;gap:14px}
+dialog h2{margin:0;font:900 1.05rem/1.2 var(--f-display);letter-spacing:.06em;text-transform:uppercase}
+dialog textarea{width:100%;min-height:150px;background:#0b0b0b;border:1px solid var(--SGX_Dark_Grey);color:var(--SGX_Cyan);font:400 .8rem/1.5 var(--f-mono);padding:12px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row--end{justify-content:flex-end}
+#toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:50;padding:10px 14px;background:rgba(20,20,20,.97);border:1px solid #4a4a4a;border-left:3px solid var(--SGX_Cyan);font-size:.9rem;max-width:92vw}
+@media (max-width:640px){.brand small,.status .lbl,.hide-sm{display:none}.ctrl{gap:6px;padding:8px}#list{bottom:150px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
 
-    <a-scene loading-screen="dotsColor: #FDCC0D; backgroundColor: #050505" 
-             renderer="antialias: true; colorManagement: true;"
-             vr-mode-ui="enabled: true">
-        
-        <a-assets>${assetHTML}
-        </a-assets>
+<a-scene id="scene" embedded loading-screen="dotsColor: #FDCC0D; backgroundColor: #050505" renderer="antialias: true; colorManagement: true" vr-mode-ui="enabled: true" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-assets id="assets" timeout="1000">
+    <video id="vid" crossorigin="anonymous" playsinline webkit-playsinline preload="auto"></video>
+  </a-assets>
+  <a-entity id="media"></a-entity>
+  <a-entity id="rig">
+    <a-entity id="cam" camera look-controls="reverseMouseDrag: true; magicWindowTrackingEnabled: true" position="0 1.6 0"></a-entity>
+  </a-entity>
+</a-scene>
 
-        ${entityHTML}
-        ${rigHTML}
+<div id="hud">
+  <header class="top">
+    <a class="brand" href="https://spatialgineers.com" target="_blank" rel="noopener">
+      <img src="sgx-icon-y.png" alt="Spatialgineers" width="34" height="34">
+      <span style="min-width:0"><b id="h-title">SGX 360 VisGen</b><small class="tag">Powered by Spatialgineers</small></span>
+    </a>
+    <span class="sp"></span>
+    <span class="status" id="status"><span class="led" id="status-led"></span><span class="lbl" id="status-t">En línea</span></span>
+  </header>
 
-    </a-scene>
-    ${controlsUIHTML}
+  <div class="bottom">
+    <div class="title-row" id="now" hidden><span class="fmt" id="now-fmt"></span><b id="now-t"></b><span class="sp" style="flex:1"></span><span class="ro" id="now-n"></span></div>
+    <div class="ctrl cut">
+      <button class="btn btn--primary btn--icon" id="b-play" aria-label="Reproducir">
+        <svg id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg id="i-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button class="btn btn--ghost btn--icon" id="b-mute" aria-label="Activar sonido" aria-pressed="false">
+        <svg id="i-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+        <svg id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>
+      </button>
+      <div class="seek"><span class="ro" id="t-cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posición del video"><span class="ro hide-sm" id="t-dur">0:00</span></div>
+      <button class="btn btn--ghost btn--icon" id="b-list" aria-label="Lista de videos" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+      <button class="btn btn--ghost btn--icon hide-sm" id="b-embed" aria-label="Insertar en tu web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></button>
+      <button class="btn btn--ghost btn--icon" id="b-fs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+      <span class="glow"><button class="btn" id="b-vr" hidden>VR</button></span>
+    </div>
+    <form class="manual cut" id="manual" hidden>
+      <select id="m-proj" aria-label="Formato"><option value="360">360</option><option value="360tb">360 3D (arriba/abajo)</option><option value="flat">Plano</option></select>
+      <input id="m-url" type="url" placeholder="URL HTTPS: .m3u8 de Bunny o .mp4" aria-label="URL del video" required>
+      <button class="btn" type="submit">Cargar</button>
+    </form>
+  </div>
+</div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const mediaEl = document.getElementById('media-content');
-            const sceneEl = document.querySelector('a-scene');
-            const controlsUI = document.getElementById('sgx-controls');
-            
-            // Ocultar controles al entrar en modo inmersivo (Meta Quest)
-            sceneEl.addEventListener('enter-vr', () => {
-                if(controlsUI) controlsUI.style.display = 'none';
-            });
-            sceneEl.addEventListener('exit-vr', () => {
-                if(controlsUI) controlsUI.style.display = 'flex';
-                // Forzar reproducción al salir para evitar pausas indeseadas
-                if(mediaEl && mediaEl.tagName === 'VIDEO' && !mediaEl.paused) {
-                    mediaEl.play().catch(e => console.warn(e));
-                }
-            });
+<aside id="list" class="cut" hidden aria-label="Videos"><h2>Videos</h2><div id="items" style="display:grid;gap:8px"></div></aside>
 
-            if(mediaEl && mediaEl.tagName === 'VIDEO') {
-                const btnPlay = document.getElementById('btn-play');
-                const btnMute = document.getElementById('btn-mute');
-                let isPlaying = false;
+<section id="gate">
+  <div class="gate cut" style="--f:rgba(20,20,20,.94);position:relative">
+    <i class="vf a"></i><i class="vf b"></i><i class="vf c"></i><i class="vf d"></i>
+    <img src="sgx-icon-y.png" alt="Spatialgineers" width="56" height="56">
+    <span class="kicker" id="g-kicker">Spatialgineers · VisGen</span>
+    <h1 id="g-title">Experiencia inmersiva</h1>
+    <p id="g-text">Video 360, 3D y plano en tu teléfono, tu computadora o tu Meta Quest.</p>
+    <p class="note" id="g-note" hidden></p>
+    <div class="hints">
+      <span class="ro" id="g-count"></span>
+      <span class="ro">MUEVE EL TELÉFONO O ARRASTRA PARA MIRAR</span>
+    </div>
+    <span class="glow"><button class="btn btn--primary" id="b-enter" style="width:100%;min-height:52px">Ver experiencia</button></span>
+    <span class="tag">Powered by Spatialgineers</span>
+  </div>
+</section>
 
-                // Forzar arranque inicial (Autoplay en móviles requiere interacción a veces)
-                mediaEl.play().then(() => {
-                    isPlaying = true;
-                    btnPlay.innerHTML = '<i class="fas fa-pause"></i>';
-                }).catch(error => {
-                    console.log("Sistema bloqueando autoplay. Requiere interacción.", error);
-                    btnPlay.innerHTML = '<i class="fas fa-play"></i>';
-                });
+<dialog id="dlg-embed"><div class="cut">
+  <h2>Insertar en tu web</h2>
+  <p style="margin:0;color:#d0d0d0">Pega este código en tu página. Funciona en el teléfono, la computadora y el navegador del Quest.</p>
+  <textarea id="embed-code" readonly></textarea>
+  <div class="row row--end"><button class="btn btn--ghost" id="b-embed-x">Cerrar</button><button class="btn btn--primary" id="b-embed-copy">Copiar código</button></div>
+</div></dialog>
+<div id="toast" hidden></div>
 
-                // Lógica Botón Play/Pause
-                btnPlay.addEventListener('click', () => {
-                    if (mediaEl.paused) {
-                        mediaEl.play();
-                        isPlaying = true;
-                        btnPlay.innerHTML = '<i class="fas fa-pause"></i>';
-                    } else {
-                        mediaEl.pause();
-                        isPlaying = false;
-                        btnPlay.innerHTML = '<i class="fas fa-play"></i>';
-                    }
-                });
+<script>
+// ----------------------------------------------------------------------------------- estéreo arriba/abajo
+// Dos esferas: la de arriba (ojo izquierdo) en la capa 1 y la de abajo (ojo derecho) en la capa 2. En WebXR three.js le da
+// la capa 1 al ojo izquierdo y la 2 al derecho; fuera de VR la cámara ve la capa 1. Resultado: 3D real en el Quest.
+AFRAME.registerComponent('sgx-eye', {
+  schema: { eye: { default: 'left' }, layout: { default: 'tb' } },
+  init() {
+    const apply = () => {
+      const mesh = this.el.getObject3D('mesh'); if (!mesh) return;
+      const left = this.data.eye === 'left';
+      mesh.layers.set(left ? 1 : 2);
+      const geo = mesh.geometry, uv = geo.attributes.uv;
+      if (!geo.userData.sgxOrig) geo.userData.sgxOrig = Float32Array.from(uv.array);
+      const o = geo.userData.sgxOrig;
+      for (let i = 0; i < uv.count; i++) {
+        let u = o[i * 2], v = o[i * 2 + 1];
+        if (this.data.layout === 'tb') v = v * 0.5 + (left ? 0.5 : 0); else u = u * 0.5 + (left ? 0 : 0.5);
+        uv.array[i * 2] = u; uv.array[i * 2 + 1] = v;
+      }
+      uv.needsUpdate = true;
+    };
+    this.el.addEventListener('object3dset', apply); apply();
+  },
+});
 
-                // Lógica Botón Mute/Unmute
-                btnMute.addEventListener('click', () => {
-                    mediaEl.muted = !mediaEl.muted;
-                    if (mediaEl.muted) {
-                        btnMute.innerHTML = '<i class="fas fa-volume-mute"></i>';
-                        btnMute.classList.remove('ctrl-active');
-                    } else {
-                        btnMute.innerHTML = '<i class="fas fa-volume-up"></i>';
-                        btnMute.classList.add('ctrl-active');
-                    }
-                });
-            }
-        });
-    <\/script>
-</body>
-</html>`;
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const vid = $('#vid'), scene = $('#scene'), media = $('#media');
+  const qs = new URLSearchParams(location.search);
+  const SHARE = (qs.get('s') || '').replace(/[^A-Za-z0-9]/g, '');
+  const API = location.hostname.endsWith('sgx-visgen.web.app') || location.hostname.endsWith('sgx-visgen.firebaseapp.com') ? '/api/share' : 'https://sgx-visgen.web.app/api/share';
+  const FMT = { 360: '360', '360tb': '360 3D', '360sbs': '360 3D', flat: 'Plano' };
+  let items = [], idx = 0, hls = null, started = false;
 
-                embedCodeText.value = standaloneHTML;
-                embedModal.classList.remove('hidden');
-            });
+  const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  let toastT; const toast = (m) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000); };
+  const status = (t, bad) => { $('#status-t').textContent = t; $('#status-led').className = 'led' + (bad ? ' led--alert' : ''); };
 
-            btnCloseEmbed.addEventListener('click', () => {
-                embedModal.classList.add('hidden');
-            });
+  scene.addEventListener('loaded', () => { scene.camera.layers.enable(1); });     // fuera de VR, el ojo izquierdo
+  scene.addEventListener('camera-set-active', () => scene.camera.layers.enable(1));
 
-            btnCopyEmbed.addEventListener('click', () => {
-                embedCodeText.select();
-                document.execCommand('copy');
-                
-                const originalText = btnCopyEmbed.innerHTML;
-                btnCopyEmbed.innerHTML = '<i class="fas fa-check"></i> Sistema Copiado';
-                btnCopyEmbed.classList.replace('bg-sgxyellow', 'bg-green-500');
-                btnCopyEmbed.classList.replace('text-black', 'text-white');
-                
-                setTimeout(() => {
-                    btnCopyEmbed.innerHTML = originalText;
-                    btnCopyEmbed.classList.replace('bg-green-500', 'bg-sgxyellow');
-                    btnCopyEmbed.classList.replace('text-white', 'text-black');
-                }, 2000);
-            });
-        });
-    </script>
+  // ---------------------------------------------------------------- reproducir
+  function load(item) {
+    if (hls) { hls.destroy(); hls = null; }
+    vid.pause(); vid.removeAttribute('src'); vid.load();
+    const url = item.hls || item.src;
+    if (/\.m3u8(\?|$)/i.test(url) || /bcdn_token=/.test(url)) {
+      if (vid.canPlayType('application/vnd.apple.mpegurl')) vid.src = url;            // Safari / iOS: nativo
+      else if (window.Hls && Hls.isSupported()) {
+        hls = new Hls({ capLevelToPlayerSize: false, startLevel: -1, maxBufferLength: 30 });
+        hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { status('Error de red', true); if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad(); else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError(); } });
+        hls.loadSource(url); hls.attachMedia(vid);
+      } else { status('Navegador sin HLS', true); }
+    } else vid.src = url;
+    vid.loop = items.length <= 1;
+    build(item.projection || '360');
+    $('#now').hidden = false; $('#now-t').textContent = item.title || ''; $('#now-fmt').textContent = FMT[item.projection] || '360';
+    $('#now-n').textContent = items.length > 1 ? `${idx + 1}/${items.length}` : '';
+    document.querySelectorAll('.item').forEach((b, i) => b.setAttribute('aria-current', String(i === idx)));
+    if (started) play();
+  }
+  function build(p) {
+    media.innerHTML = '';
+    if (p === '360tb' || p === '360sbs') {
+      const layout = p === '360tb' ? 'tb' : 'sbs';
+      for (const eye of ['left', 'right']) { const s = document.createElement('a-videosphere'); s.setAttribute('src', '#vid'); s.setAttribute('rotation', '0 -90 0'); s.setAttribute('sgx-eye', `eye: ${eye}; layout: ${layout}`); media.append(s); }
+    } else if (p === 'flat') {
+      const sky = document.createElement('a-sky'); sky.setAttribute('color', '#050505'); media.append(sky);
+      const grid = document.createElement('a-plane'); grid.setAttribute('rotation', '-90 0 0'); grid.setAttribute('width', '60'); grid.setAttribute('height', '60');
+      grid.setAttribute('material', 'color: #1a1a1a; wireframe: true; wireframeLinewidth: 1; opacity: .35; transparent: true'); grid.setAttribute('segments-width', '30'); grid.setAttribute('segments-height', '30'); media.append(grid);
+      const v = document.createElement('a-video'); v.setAttribute('src', '#vid'); v.setAttribute('position', '0 1.7 -5'); v.setAttribute('width', '6.4'); v.setAttribute('height', '3.6'); media.append(v);
+      const fit = () => { if (vid.videoWidth) { const ar = vid.videoWidth / vid.videoHeight; const H = ar < 1 ? 4 : 3.6; v.setAttribute('height', H); v.setAttribute('width', (H * ar).toFixed(3)); } };
+      vid.addEventListener('loadedmetadata', fit, { once: true }); fit();
+    } else {
+      const s = document.createElement('a-videosphere'); s.setAttribute('src', '#vid'); s.setAttribute('rotation', '0 -90 0'); media.append(s);
+    }
+  }
+  function play() { vid.play().then(() => status('En vivo')).catch(() => { vid.muted = true; syncMute(); vid.play().catch(() => status('Toca ▶ para reproducir', true)); }); }
+  function syncPlay() { const p = !vid.paused; $('#i-play').hidden = p; $('#i-pause').hidden = !p; $('#b-play').setAttribute('aria-label', p ? 'Pausa' : 'Reproducir'); }
+  function syncMute() { $('#i-muted').hidden = !vid.muted; $('#i-sound').hidden = vid.muted; $('#b-mute').setAttribute('aria-pressed', String(!vid.muted)); $('#b-mute').setAttribute('aria-label', vid.muted ? 'Activar sonido' : 'Silenciar'); }
+  vid.addEventListener('play', syncPlay); vid.addEventListener('pause', syncPlay); vid.addEventListener('volumechange', syncMute);
+  vid.addEventListener('waiting', () => status('Cargando…')); vid.addEventListener('playing', () => status('En vivo'));
+  vid.addEventListener('ended', () => { if (items.length > 1) { idx = (idx + 1) % items.length; load(items[idx]); } });
+  let seeking = false;
+  vid.addEventListener('timeupdate', () => { if (!seeking && vid.duration) $('#seek').value = Math.round((1000 * vid.currentTime) / vid.duration); $('#t-cur').textContent = fmtT(vid.currentTime); $('#t-dur').textContent = fmtT(vid.duration); });
+  $('#seek').addEventListener('input', () => { seeking = true; if (vid.duration) $('#t-cur').textContent = fmtT((vid.duration * $('#seek').value) / 1000); });
+  $('#seek').addEventListener('change', () => { if (vid.duration) vid.currentTime = (vid.duration * $('#seek').value) / 1000; seeking = false; });
+  $('#b-play').onclick = () => { started = true; vid.paused ? play() : vid.pause(); };
+  $('#b-mute').onclick = () => { vid.muted = !vid.muted; syncMute(); };
+  $('#b-fs').onclick = () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen).call(d)).catch?.(() => {}); };
+  $('#b-list').onclick = () => { const l = $('#list'); l.hidden = !l.hidden; $('#b-list').setAttribute('aria-pressed', String(!l.hidden)); };
+
+  // VR: solo si el navegador tiene WebXR inmersivo (Quest, Pico…)
+  if (navigator.xr?.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('#b-vr').hidden = !ok; }).catch(() => {});
+  $('#b-vr').onclick = () => { started = true; play(); scene.enterVR(); };
+  scene.addEventListener('enter-vr', () => { $('#hud').style.display = 'none'; });
+  scene.addEventListener('exit-vr', () => { $('#hud').style.display = ''; });
+
+  // el HUD se esconde mientras miras
+  let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (!vid.paused && $('#list').hidden && $('#manual').hidden) document.body.classList.add('idle'); }, 3500); };
+  ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((e) => window.addEventListener(e, wake, { passive: true }));
+
+  // ---------------------------------------------------------------- insertar
+  function embedCode() {
+    const url = SHARE ? `${location.origin}${location.pathname}?s=${SHARE}` : `${location.origin}${location.pathname}?src=${encodeURIComponent(items[idx]?.src || '')}&p=${items[idx]?.projection || '360'}`;
+    return `<iframe src="${url}" width="100%" height="560" style="border:0;max-width:100%" allow="xr-spatial-tracking; fullscreen; autoplay; gyroscope; accelerometer" allowfullscreen title="${(items[idx]?.title || 'Spatialgineers VisGen').replace(/"/g, '&quot;')}"></iframe>`;
+  }
+  $('#b-embed').onclick = () => { $('#embed-code').value = embedCode(); $('#dlg-embed').showModal(); };
+  $('#b-embed-x').onclick = () => $('#dlg-embed').close();
+  $('#b-embed-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#embed-code').value); toast('Código copiado.'); } catch { $('#embed-code').select(); } };
+
+  // ---------------------------------------------------------------- portada y datos
+  $('#b-enter').onclick = () => {
+    $('#gate').hidden = true; started = true;
+    if (items.length) { vid.muted = false; syncMute(); play(); } else $('#manual').hidden = false;
+    wake();
+  };
+  function renderList() {
+    const box = $('#items'); box.innerHTML = '';
+    items.forEach((it, i) => {
+      const b = document.createElement('button'); b.className = 'item'; b.setAttribute('aria-current', String(i === idx));
+      b.innerHTML = `${it.poster ? `<img alt="" loading="lazy">` : '<span class="ph"></span>'}<span style="min-width:0"><b></b><span class="ro"></span></span>`;
+      if (it.poster) b.querySelector('img').src = it.poster;
+      b.querySelector('b').textContent = it.title || `Video ${i + 1}`;
+      b.querySelector('.ro').textContent = `${FMT[it.projection] || '360'}${it.duration ? ' · ' + fmtT(it.duration) : ''}`;
+      b.onclick = () => { idx = i; started = true; load(items[idx]); };
+      box.append(b);
+    });
+    $('#b-list').hidden = items.length < 2;
+  }
+  async function fromShare() {
+    $('#g-kicker').textContent = 'Spatialgineers · cargando…'; $('#b-enter').disabled = true;
+    try {
+      const r = await fetch(`${API}?id=${SHARE}`, { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'No se pudo abrir el link.');
+      items = j.items || [];
+      document.title = `${j.title} · Spatialgineers`;
+      $('#h-title').textContent = j.title; $('#g-title').textContent = j.title;
+      $('#g-kicker').textContent = j.client ? `Spatialgineers × ${j.client}` : 'Spatialgineers';
+      $('#g-text').textContent = items.length ? 'Ponte audífonos. En el Quest, toca VR para verlo a tu alrededor.' : 'Los videos de este link todavía se están preparando. Vuelve en unos minutos.';
+      if (j.note) { $('#g-note').textContent = j.note; $('#g-note').hidden = false; }
+      $('#g-count').textContent = items.length ? `${items.length} VIDEO${items.length > 1 ? 'S' : ''}${j.pending ? ` · ${j.pending} EN PROCESO` : ''}` : '';
+      $('#b-enter').disabled = !items.length;
+      if (items.length) { renderList(); load(items[0]); }
+    } catch (e) {
+      $('#g-kicker').textContent = 'Spatialgineers'; $('#g-title').textContent = 'Link no disponible';
+      $('#g-text').innerHTML = ''; const p = document.createElement('span'); p.className = 'err'; p.textContent = e.message; $('#g-text').append(p);
+      $('#b-enter').hidden = true; status('Sin acceso', true);
+    }
+  }
+  function fromUrl(src, p) {
+    items = [{ src, projection: FMT[p] ? p : '360', title: decodeURIComponent(src.split('/').pop().split('?')[0]) }];
+    renderList(); load(items[0]);
+  }
+  $('#manual').onsubmit = (e) => { e.preventDefault(); started = true; fromUrl($('#m-url').value.trim(), $('#m-proj').value); };
+
+  syncMute(); syncPlay();
+  if (SHARE) fromShare();
+  else if (qs.get('src')) { fromUrl(qs.get('src'), qs.get('p') || '360'); $('#g-text').textContent = 'Ponte audífonos. En el Quest, toca VR para verlo a tu alrededor.'; }
+  else { $('#g-title').textContent = 'SGX 360 VisGen'; $('#g-text').textContent = 'Pega el enlace HLS (.m3u8) de Bunny o un MP4 y elige el formato. Para clientes, publica desde SGX Studio y comparte el link.'; $('#b-enter').textContent = 'Empezar'; }
+})();
+</script>
 </body>
 </html>
